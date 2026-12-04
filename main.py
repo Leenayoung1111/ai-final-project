@@ -41,8 +41,25 @@ def 정제(행들, 설정):
         try:
             값 = int(원값)
         except ValueError:
-            버림["숫자가 아님"] += 1
-            continue
+            if "~" not in 원값:
+                버림["숫자가 아님"] += 1
+                continue
+
+            try:
+                시작, 끝 = 원값.split("~")
+                시작시, 시작분 = map(int, 시작.split(":"))
+                끝시, 끝분 = map(int, 끝.split(":"))
+
+                시작분수 = 시작시 * 60 + 시작분
+                끝분수 = 끝시 * 60 + 끝분
+                수면분 = 끝분수 - 시작분수
+                if 수면분 < 0:
+                    수면분 += 24 * 60
+
+                값 = 수면분 // 60
+            except (ValueError, AttributeError):
+                버림["숫자가 아님"] += 1
+                continue
 
         if 값 < 0 or 값 > 설정["최댓값"]:
             버림["범위 밖"] += 1
