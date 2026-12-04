@@ -14,7 +14,7 @@ import config
 
 
 def 읽기(경로):
-    """CSV 파일을 읽어 사전 목록으로 돌려준다."""
+    """CSV 파일을 읽어 사전 목록으로 돌려줌."""
     행들 = []
     try:
         with open(경로, encoding="utf-8") as f:
