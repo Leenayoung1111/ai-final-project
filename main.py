@@ -143,8 +143,10 @@ def main():
     합계 = {}
     for 행 in 남김:
         if isinstance(행, dict):
-            구분 = 행.get("구분") or 행.get("분류") or "기타"
-            값 = 행.get("시간") or 행.get("값") or 0
+            구분 = 행.get("분류") or 행.get("구분") or "기타"
+            값 = 행.get("값") if 행.get("값") is not None else 행.get("시간", 0)
+        elif len(행) >= 3:
+            _, 구분, 값 = 행[0], 행[1], 행[2]
         else:
             구분 = 행[0] if len(행) > 0 else "기타"
             값 = 행[1] if len(행) > 1 else 0
@@ -158,6 +160,13 @@ def main():
         쓰기.writerow(["분류", "합계"])
         for 구분, 값 in sorted(합계.items(), key=lambda x: -x[1]):
             쓰기.writerow([구분, 값])
+
+    검색어 = input("찾을 분류 이름(엔터 시 건너뜀): ").strip()
+    if 검색어:
+        if 검색어 in 합계:
+            print("[검색 결과] %s: %s" % (검색어, 합계[검색어]))
+        else:
+            print("[검색 결과] '%s' 분류가 없습니다." % 검색어)
 
 
 if __name__ == "__main__":
