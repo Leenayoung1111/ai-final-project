@@ -124,6 +124,8 @@ def 분석하고_출력하기(남김, 설정):
 
 
 def main():
+    import csv
+
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
@@ -137,6 +139,25 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+
+    합계 = {}
+    for 행 in 남김:
+        if isinstance(행, dict):
+            구분 = 행.get("구분") or 행.get("분류") or "기타"
+            값 = 행.get("시간") or 행.get("값") or 0
+        else:
+            구분 = 행[0] if len(행) > 0 else "기타"
+            값 = 행[1] if len(행) > 1 else 0
+        try:
+            합계[구분] = 합계.get(구분, 0) + float(값)
+        except (TypeError, ValueError):
+            pass
+
+    with open("결과.csv", "w", encoding="utf-8-sig", newline="") as f:
+        쓰기 = csv.writer(f)
+        쓰기.writerow(["분류", "합계"])
+        for 구분, 값 in sorted(합계.items(), key=lambda x: -x[1]):
+            쓰기.writerow([구분, 값])
 
 
 if __name__ == "__main__":
