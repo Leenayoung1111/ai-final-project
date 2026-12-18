@@ -9,6 +9,10 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import io
+import tkinter as tk
+from contextlib import redirect_stdout
+from tkinter import ttk
 
 import config
 
@@ -123,22 +127,60 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 결과_창_띄우기(보고서, 합계):
+    """분석 결과를 창에 표시하고 분류 검색을 제공한다."""
+    창 = tk.Tk()
+    창.title("%s 분석 결과" % config.설정()["이름"])
+    창.geometry("720x600")
+
+    본문 = ttk.Frame(창, padding=12)
+    본문.pack(fill="both", expand=True)
+
+    결과창 = tk.Text(본문, wrap="none", font=("Consolas", 11), height=25)
+    결과창.insert("1.0", 보고서)
+    결과창.configure(state="disabled")
+    결과창.pack(fill="both", expand=True)
+
+    검색줄 = ttk.Frame(본문, padding=(0, 10, 0, 0))
+    검색줄.pack(fill="x")
+    ttk.Label(검색줄, text="찾을 분류 이름:").pack(side="left")
+    검색입력 = ttk.Entry(검색줄)
+    검색입력.pack(side="left", fill="x", expand=True, padx=8)
+    검색결과 = ttk.Label(본문, text="")
+    검색결과.pack(anchor="w", pady=(6, 0))
+
+    def 검색하기():
+        검색어 = 검색입력.get().strip()
+        if not 검색어:
+            검색결과.configure(text="분류 이름을 입력하세요.")
+        elif 검색어 in 합계:
+            검색결과.configure(text="[검색 결과] %s: %s" % (검색어, 합계[검색어]))
+        else:
+            검색결과.configure(text="[검색 결과] '%s' 분류가 없습니다." % 검색어)
+
+    ttk.Button(검색줄, text="검색", command=검색하기).pack(side="right")
+    검색입력.bind("<Return>", lambda event: 검색하기())
+    창.mainloop()
+
+
 def main():
     import csv
 
     설정 = config.설정()
-    print("=== %s 분석 ===" % 설정["이름"])
+    보고서 = io.StringIO()
+    with redirect_stdout(보고서):
+        print("=== %s 분석 ===" % 설정["이름"])
 
-    행들 = 읽기(설정["파일"])
-    print("읽은 행 수: %d" % len(행들))
+        행들 = 읽기(설정["파일"])
+        print("읽은 행 수: %d" % len(행들))
 
-    남김, 버림 = 정제(행들, 설정)
-    print("분석할 행 수: %d" % len(남김))
-    print("버린 행 수: %d  (%s)" % (
-        sum(버림.values()),
-        " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
+        남김, 버림 = 정제(행들, 설정)
+        print("분석할 행 수: %d" % len(남김))
+        print("버린 행 수: %d  (%s)" % (
+            sum(버림.values()),
+            " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+        분석하고_출력하기(남김, 설정)
 
     합계 = {}
     for 행 in 남김:
@@ -161,12 +203,17 @@ def main():
         for 구분, 값 in sorted(합계.items(), key=lambda x: -x[1]):
             쓰기.writerow([구분, 값])
 
-    검색어 = input("찾을 분류 이름(엔터 시 건너뜀): ").strip()
-    if 검색어:
-        if 검색어 in 합계:
-            print("[검색 결과] %s: %s" % (검색어, 합계[검색어]))
-        else:
-            print("[검색 결과] '%s' 분류가 없습니다." % 검색어)
+    print(보고서.getvalue())
+    try:
+        결과_창_띄우기(보고서.getvalue(), 합계)
+    except tk.TclError as 오류:
+        print("결과 창을 열 수 없습니다: %s" % 오류)
+        검색어 = input("찾을 분류 이름(엔터 시 건너뜀): ").strip()
+        if 검색어:
+            if 검색어 in 합계:
+                print("[검색 결과] %s: %s" % (검색어, 합계[검색어]))
+            else:
+                print("[검색 결과] '%s' 분류가 없습니다." % 검색어)
 
 
 if __name__ == "__main__":
